@@ -43,7 +43,7 @@
       padding: 20px 16px 26px;
       border-bottom: 3px solid var(--gold);
     }
-    .container { max-width: 1160px; margin: 0 auto; padding: 0 16px; }
+    .container { max-width: 1180px; margin: 0 auto; padding: 0 16px; }
     .header-row {
       display: flex;
       flex-wrap: wrap;
@@ -165,7 +165,7 @@
 
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(335px, 1fr));
       gap: 14px;
     }
     .card {
@@ -179,6 +179,7 @@
       gap: 10px;
     }
     .card-head { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
+    .card-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
     .badge {
       display: inline-block;
       padding: 3px 10px;
@@ -275,17 +276,19 @@
     .modal {
       background: #fff;
       border-radius: 18px;
-      max-width: 540px;
+      max-width: 560px;
       width: 100%;
       padding: 20px;
       max-height: 90vh;
       overflow: auto;
     }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
+    .form-full { grid-column: 1 / -1; }
     .names-edit { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; }
     .hidden { display: none !important; }
 
     @media print {
-      .topbar, .member-panel, .tabs, .toolbar, .vote-row, .no-print { display: none !important; }
+      .topbar, .member-panel, .tabs, .toolbar, .vote-row, .card-actions, .no-print { display: none !important; }
       body { background: #fff; }
     }
   </style>
@@ -300,7 +303,7 @@
       <div class="status-bar">
         <div class="pill" id="syncPill">
           <span class="dot" id="syncDot"></span>
-          <span id="syncText">وضع محلي</span>
+          <span id="syncText">جارٍ الربط...</span>
         </div>
         <button class="btn btn-sm no-print" onclick="openModal('syncModal')">إعدادات Firebase</button>
         <button class="btn btn-sm btn-gold no-print" onclick="copyWhatsapp()">نسخ للواتساب</button>
@@ -315,6 +318,7 @@
         <div>
           <strong>اختر اسمك للتصويت:</strong>
           <span id="activeMemberLabel" class="badge badge-gold"></span>
+          <span id="myYesBudgetBadge" class="badge" style="margin-right:6px;"></span>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button class="btn btn-sm" onclick="openNamesModal()">تعديل الأسماء</button>
@@ -342,7 +346,7 @@
           <option value="بساتين">بساتين</option>
           <option value="مطاعم وسهر">مطاعم وسهر</option>
         </select>
-        <button class="btn btn-sm" onclick="syncNow(true)">تحديث الآن</button>
+        <button class="btn btn-sm btn-emerald" onclick="requestAdminAction('add')">+ إضافة فعالية</button>
       </div>
       <div class="grid" id="activitiesGrid"></div>
     </section>
@@ -355,7 +359,7 @@
           <div>
             <h3 style="margin:0;">تحليل تصويت الأغلبية والجدول الزمني المقترح</h3>
             <div style="font-size:0.86rem; color:var(--muted);">
-              الوزن: نعم (+2)، متردد (+0.5)، لا (-1) • اليوم الأول: وصول 2–3 م حتى ~12:30 ص • اليوم الثاني: حتى المغادرة 12 ظهراً
+              الوزن: نعم (+2)، متردد (+0.5)، لا (-1) • اليوم الأول: وصول 2–3 م حتى ~1 ص • اليوم الثاني: حتى المغادرة 12 ظهراً
             </div>
           </div>
           <button class="btn btn-emerald" onclick="renderPlanner()">إعادة توليد الجدول</button>
@@ -376,18 +380,33 @@
         <ul id="bookingAlerts" style="margin:0; padding-right:18px;"></ul>
       </div>
       <div class="card">
-        <h3 style="margin:0 0 8px;">ملخص مشاركة كل عضو</h3>
+        <h3 style="margin:0 0 8px;">ميزانية ومشاركة كل عضو (بناءً على تصويت «نعم» فقط)</h3>
         <div id="memberSummary"></div>
       </div>
     </section>
   </main>
 
+  <!-- Password Modal -->
+  <div class="modal-backdrop" id="authModal" onclick="backdropClose(event, 'authModal')">
+    <div class="modal" style="max-width:420px;">
+      <h3 style="margin-top:0;">إدخال كلمة السر للإدارة</h3>
+      <p style="font-size:0.88rem; color:var(--muted);">
+        إضافة الفعاليات وتعديلها وحذفها تتطلب كلمة السر.
+      </p>
+      <input class="input" id="adminPassInput" type="password" style="width:100%; margin-bottom:12px;" placeholder="كلمة السر" onkeydown="if(event.key==='Enter')verifyAdminPass()" />
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button class="btn" onclick="closeModal('authModal')">إلغاء</button>
+        <button class="btn btn-emerald" onclick="verifyAdminPass()">تأكيد</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Sync Modal -->
   <div class="modal-backdrop" id="syncModal" onclick="backdropClose(event, 'syncModal')">
     <div class="modal">
-      <h3 style="margin-top:0;">ربط المزامنة اللحظية (Firebase Realtime Database)</h3>
+      <h3 style="margin-top:0;">إعدادات Firebase المدمج</h3>
       <p style="font-size:0.9rem; color:var(--muted);">
-        أدخل رابط قاعدة البيانات من Firebase (مثال: <code>https://madina-trip-default-rtdb.firebaseio.com</code>) ثم اضغط حفظ. إذا تركته فارغاً سيعمل الموقع محلياً على جهازك.
+        الرابط الافتراضي مدمج مسبقاً للجميع. عدّله فقط إذا غيّرت قاعدة البيانات.
       </p>
       <input class="input" id="dbUrlInput" style="width:100%; margin-bottom:12px;" placeholder="https://madina-trip-default-rtdb.firebaseio.com" />
       <div style="display:flex; gap:8px; justify-content:flex-end;">
@@ -409,7 +428,66 @@
     </div>
   </div>
 
+  <!-- Add / Edit Activity Modal -->
+  <div class="modal-backdrop" id="activityModal" onclick="backdropClose(event, 'activityModal')">
+    <div class="modal">
+      <h3 id="activityModalTitle" style="margin-top:0;">إضافة فعالية جديدة</h3>
+      <div class="form-grid">
+        <div class="form-full">
+          <label style="font-size:0.84rem; font-weight:700;">اسم الفعالية</label>
+          <input class="input" id="actNameInput" style="width:100%;" placeholder="مثال: متحف السلام عليك أيها النبي" />
+        </div>
+        <div>
+          <label style="font-size:0.84rem; font-weight:700;">التصنيف</label>
+          <select id="actCatInput" style="width:100%;">
+            <option value="مساجد">مساجد</option>
+            <option value="متاحف">متاحف</option>
+            <option value="آثار">آثار</option>
+            <option value="بساتين">بساتين</option>
+            <option value="مطاعم وسهر">مطاعم وسهر</option>
+          </select>
+        </div>
+        <div>
+          <label style="font-size:0.84rem; font-weight:700;">السعر للفرد (ر.س)</label>
+          <input class="input" id="actPriceInput" type="number" min="0" step="1" style="width:100%;" value="0" />
+        </div>
+        <div>
+          <label style="font-size:0.84rem; font-weight:700;">أوقات الفتح</label>
+          <input class="input" id="actHoursInput" style="width:100%;" placeholder="مثال: 9 ص – 10 م" />
+        </div>
+        <div>
+          <label style="font-size:0.84rem; font-weight:700;">المنطقة</label>
+          <input class="input" id="actAreaInput" style="width:100%;" placeholder="مثال: الحرم" />
+        </div>
+        <div>
+          <label style="font-size:0.84rem; font-weight:700;">الفترة الأنسب في الجدول</label>
+          <select id="actPeriodInput" style="width:100%;">
+            <option value="any">مرن / أي وقت</option>
+            <option value="morning">صباح اليوم الثاني</option>
+            <option value="afternoon">عصر وغروب اليوم الأول</option>
+            <option value="evening">مساء اليوم الأول</option>
+            <option value="late">سهر آخر الليل</option>
+          </select>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px; padding-top:20px;">
+          <input type="checkbox" id="actBookingInput" />
+          <label for="actBookingInput" style="font-size:0.86rem; font-weight:700;">يتطلب حجزاً مسبقاً</label>
+        </div>
+        <div class="form-full">
+          <label style="font-size:0.84rem; font-weight:700;">وصف مختصر / ملاحظات</label>
+          <textarea id="actNoteInput" rows="2" style="width:100%;" placeholder="تفاصيل الفعالية أو تنبيهات الزيارة"></textarea>
+        </div>
+      </div>
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button class="btn" onclick="closeModal('activityModal')">إلغاء</button>
+        <button class="btn btn-emerald" onclick="saveActivityModal()">حفظ الفعالية</button>
+      </div>
+    </div>
+  </div>
+
   <script>
+    const ADMIN_PASSWORD = "JOJObmb";
+
     const DEFAULT_MEMBERS = [
       "جهاد الحربي",
       "حسام الهذلول",
@@ -424,12 +502,12 @@
 
     const DEFAULT_FIREBASE_DB_URL = "https://madina-trip-default-rtdb.firebaseio.com";
 
-    const ACTIVITIES = [
+    const DEFAULT_ACTIVITIES = [
       { id: "rawdah", name: "الروضة الشريفة", cat: "مساجد", price: 0, hours: "حسب المواعيد المتاحة", booking: true, note: "يتطلب حجز تصريح مسبق عبر تطبيق نسك.", period: "morning", area: "الحرم", priority: 10 },
       { id: "haram", name: "المسجد النبوي والساحات", cat: "مساجد", price: 0, hours: "24 ساعة", booking: false, note: "المحور الرئيسي للصلوات والسكينة.", period: "any", area: "الحرم", priority: 10 },
       { id: "quba", name: "مسجد قباء وجادة قباء", cat: "مساجد", price: 0, hours: "24 ساعة", booking: false, note: "أول مسجد بُني في الإسلام، مناسب للمساء أو الصباح الباكر.", period: "evening", area: "قباء", priority: 9 },
       { id: "uhud", name: "جبل أحد ومقبرة الشهداء", cat: "آثار", price: 0, hours: "طوال اليوم", booking: false, note: "أفضل وقت للزيارة قبل الغروب أو في الصباح الباكر.", period: "afternoon", area: "الشمال", priority: 9 },
-      { id: "ayr", name: "جبل عير", cat: "آثار", price: 0, hours: "طوال اليوم", booking: false, note: "إطلالة تاريخية مميزة؛ يُفضّل زيارته في العصر/الغروب.", period: "afternoon", area: "الجنوب", priority: 7 },
+      { id: "ayr", name: "جبل عير", cat: "آثار", price: 39, hours: "طوال اليوم", booking: false, note: "إطلالة تاريخية مميزة؛ السعر المحدد 39 ريال للفرد.", period: "afternoon", area: "الجنوب", priority: 7 },
       { id: "safiyah", name: "متحف بستان الصافية", cat: "متاحف", price: 25, hours: "9 ص – 11 م (تقريبي)", booking: true, note: "تجربة بصرية وتاريخية، يُنصح بحجز التذكرة مسبقاً.", period: "evening", area: "الحرم", priority: 9 },
       { id: "dar_madinah", name: "متحف دار المدينة", cat: "متاحف", price: 25, hours: "11 ص – 7 م (تقريبي)", booking: true, note: "يعرض تاريخ المدينة ومجسماتها؛ تحقق من المواعيد الموسمية.", period: "afternoon", area: "الغرب", priority: 8 },
       { id: "seerah", name: "المعرض والمتحف الدولي للسيرة النبوية", cat: "متاحف", price: 40, hours: "10 ص – 10 م (تقريبي)", booking: true, note: "عروض تفاعلية حديثة قرب المسجد النبوي.", period: "evening", area: "الحرم", priority: 8 },
@@ -440,19 +518,53 @@
       { id: "sultana", name: "شارع سلطانة / ممشى قباء", cat: "مطاعم وسهر", price: 45, hours: "حتى 1:00 ص", booking: false, note: "مناسب للعشاء والسهر الخفيف؛ التقدير للوجبة/المشروب.", period: "late", area: "الشمال", priority: 7 }
     ];
 
-    const STORAGE_KEY = "madinah_trip_state_v1";
-    const DB_URL_KEY = "madinah_firebase_db_url_v1";
+    const STORAGE_KEY = "madinah_trip_state_v2";
+    const DB_URL_KEY = "madinah_firebase_db_url_v2";
 
     let state = {
       members: [...DEFAULT_MEMBERS],
+      activities: DEFAULT_ACTIVITIES.map(a => ({ ...a })),
       activeMemberIndex: 0,
-      votes: {}, // { activityId: { memberIndex: 'yes' | 'maybe' | 'no' } }
-      updatedAt: Date.now()
+      votes: {},
+      updatedAt: 0
     };
 
+    let editingActivityId = null;
+    let pendingAdminAction = null;
+    let adminUnlocked = false;
     const savedDbUrl = localStorage.getItem(DB_URL_KEY);
-    let dbUrl = savedDbUrl !== null ? savedDbUrl : DEFAULT_FIREBASE_DB_URL;
+    let dbUrl = savedDbUrl && savedDbUrl.trim() ? savedDbUrl.trim() : DEFAULT_FIREBASE_DB_URL;
     let pollTimer = null;
+
+    function requestAdminAction(type, actId = null) {
+      if (adminUnlocked) {
+        executeAdminAction(type, actId);
+        return;
+      }
+      pendingAdminAction = { type, actId };
+      document.getElementById("adminPassInput").value = "";
+      openModal("authModal");
+      setTimeout(() => document.getElementById("adminPassInput").focus(), 50);
+    }
+
+    function verifyAdminPass() {
+      const entered = document.getElementById("adminPassInput").value;
+      if (entered !== ADMIN_PASSWORD) {
+        alert("كلمة السر غير صحيحة.");
+        return;
+      }
+      adminUnlocked = true;
+      closeModal("authModal");
+      const action = pendingAdminAction;
+      pendingAdminAction = null;
+      if (action) executeAdminAction(action.type, action.actId);
+    }
+
+    function executeAdminAction(type, actId) {
+      if (type === "add") openAddActivityModal();
+      else if (type === "edit") openEditPriceModal(actId);
+      else if (type === "delete") deleteActivity(actId);
+    }
 
     function loadLocal() {
       try {
@@ -461,6 +573,7 @@
           const parsed = JSON.parse(raw);
           state = {
             members: Array.isArray(parsed.members) && parsed.members.length === 9 ? parsed.members : [...DEFAULT_MEMBERS],
+            activities: Array.isArray(parsed.activities) && parsed.activities.length ? parsed.activities : DEFAULT_ACTIVITIES.map(a => ({ ...a })),
             activeMemberIndex: Number.isInteger(parsed.activeMemberIndex) ? parsed.activeMemberIndex : 0,
             votes: parsed.votes || {},
             updatedAt: parsed.updatedAt || 0
@@ -481,19 +594,16 @@
     }
 
     function normalizedDbUrl() {
-      return dbUrl.trim().replace(/\/+$/, "");
+      return (dbUrl || DEFAULT_FIREBASE_DB_URL).trim().replace(/\/+$/, "");
     }
 
     async function pushToFirebase() {
       const base = normalizedDbUrl();
-      if (!base) {
-        setSyncStatus("", "وضع محلي");
-        return;
-      }
-      setSyncStatus("", "جارٍ المزامنة...");
+      setSyncStatus("", "جارٍ الحفظ...");
       try {
         const payload = {
           members: state.members,
+          activities: state.activities,
           votes: state.votes,
           updatedAt: Date.now()
         };
@@ -505,56 +615,46 @@
         if (!res.ok) throw new Error("HTTP " + res.status);
         state.updatedAt = payload.updatedAt;
         saveLocal();
-        setSyncStatus("ok", "متصل ومُزامَن");
+        setSyncStatus("ok", "مُزامَن مباشرة");
       } catch (_) {
-        setSyncStatus("err", "تعذر المزامنة (محلي)");
+        setSyncStatus("err", "تحقق من قواعد Firebase");
       }
     }
 
-    async function syncNow(showToast = false) {
+    async function syncNow() {
       const base = normalizedDbUrl();
-      if (!base) {
-        setSyncStatus("", "وضع محلي");
-        return;
-      }
       try {
         const res = await fetch(`${base}/trip.json?t=${Date.now()}`);
         if (!res.ok) throw new Error("HTTP " + res.status);
         const remote = await res.json();
-        if (remote && (remote.updatedAt || 0) > (state.updatedAt || 0)) {
-          if (Array.isArray(remote.members) && remote.members.length === 9) {
-            state.members = remote.members;
-          }
+        if (!remote) {
+          setSyncStatus("ok", "متصل (بانتظار أول حفظ)");
+          return;
+        }
+        if ((remote.updatedAt || 0) > (state.updatedAt || 0)) {
+          if (Array.isArray(remote.members) && remote.members.length === 9) state.members = remote.members;
+          if (Array.isArray(remote.activities) && remote.activities.length) state.activities = remote.activities;
           state.votes = remote.votes || {};
           state.updatedAt = remote.updatedAt || Date.now();
           saveLocal();
           renderAll();
         }
-        setSyncStatus("ok", "متصل ومُزامَن");
-        if (showToast) alert("تمت مزامنة البيانات.");
+        setSyncStatus("ok", "مُزامَن مباشرة");
       } catch (_) {
         setSyncStatus("err", "تحقق من قواعد Firebase");
       }
     }
 
     function saveDbUrl() {
-      dbUrl = document.getElementById("dbUrlInput").value.trim();
+      const val = document.getElementById("dbUrlInput").value.trim();
+      dbUrl = val || DEFAULT_FIREBASE_DB_URL;
       localStorage.setItem(DB_URL_KEY, dbUrl);
       closeModal("syncModal");
-      if (pollTimer) {
-        clearInterval(pollTimer);
-        pollTimer = null;
-      }
-      if (dbUrl) {
-        pushToFirebase();
-        pollTimer = setInterval(() => syncNow(false), 5000);
-      } else {
-        setSyncStatus("", "وضع محلي");
-      }
+      pushToFirebase();
     }
 
     function openModal(id) {
-      if (id === "syncModal") document.getElementById("dbUrlInput").value = dbUrl;
+      if (id === "syncModal") document.getElementById("dbUrlInput").value = normalizedDbUrl();
       document.getElementById(id).classList.add("open");
     }
     function closeModal(id) { document.getElementById(id).classList.remove("open"); }
@@ -569,8 +669,7 @@
     }
 
     function saveNames() {
-      const inputs = document.querySelectorAll("#namesEditInputs input");
-      inputs.forEach(inp => {
+      document.querySelectorAll("#namesEditInputs input").forEach(inp => {
         const idx = Number(inp.dataset.idx);
         const val = inp.value.trim();
         if (val) state.members[idx] = val;
@@ -581,11 +680,81 @@
       pushToFirebase();
     }
 
+    function openAddActivityModal() {
+      editingActivityId = null;
+      document.getElementById("activityModalTitle").textContent = "إضافة فعالية جديدة";
+      document.getElementById("actNameInput").value = "";
+      document.getElementById("actCatInput").value = "متاحف";
+      document.getElementById("actPriceInput").value = "0";
+      document.getElementById("actHoursInput").value = "9 ص – 10 م";
+      document.getElementById("actAreaInput").value = "الحرم";
+      document.getElementById("actPeriodInput").value = "evening";
+      document.getElementById("actBookingInput").checked = false;
+      document.getElementById("actNoteInput").value = "";
+      openModal("activityModal");
+    }
+
+    function openEditPriceModal(actId) {
+      const act = state.activities.find(a => a.id === actId);
+      if (!act) return;
+      editingActivityId = act.id;
+      document.getElementById("activityModalTitle").textContent = `تعديل الفعالية: ${act.name}`;
+      document.getElementById("actNameInput").value = act.name;
+      document.getElementById("actCatInput").value = act.cat;
+      document.getElementById("actPriceInput").value = String(act.price);
+      document.getElementById("actHoursInput").value = act.hours;
+      document.getElementById("actAreaInput").value = act.area;
+      document.getElementById("actPeriodInput").value = act.period || "any";
+      document.getElementById("actBookingInput").checked = Boolean(act.booking);
+      document.getElementById("actNoteInput").value = act.note || "";
+      openModal("activityModal");
+    }
+
+    function saveActivityModal() {
+      const name = document.getElementById("actNameInput").value.trim();
+      if (!name) return alert("يرجى إدخال اسم الفعالية.");
+      const price = Math.max(0, Number(document.getElementById("actPriceInput").value) || 0);
+      const payload = {
+        name,
+        cat: document.getElementById("actCatInput").value,
+        price,
+        hours: document.getElementById("actHoursInput").value.trim() || "حسب المواعيد",
+        area: document.getElementById("actAreaInput").value.trim() || "المدينة",
+        period: document.getElementById("actPeriodInput").value,
+        booking: document.getElementById("actBookingInput").checked,
+        note: document.getElementById("actNoteInput").value.trim() || "فعالية مقترحة ضمن الرحلة.",
+        priority: 7
+      };
+
+      if (editingActivityId) {
+        state.activities = state.activities.map(a => a.id === editingActivityId ? { ...a, ...payload } : a);
+      } else {
+        const id = "act_" + Date.now();
+        state.activities.push({ id, ...payload });
+      }
+      saveLocal();
+      closeModal("activityModal");
+      renderAll();
+      pushToFirebase();
+    }
+
+    function deleteActivity(actId) {
+      const act = state.activities.find(a => a.id === actId);
+      if (!act) return;
+      if (!confirm(`هل تريد حذف الفعالية (${act.name}) نهائياً؟`)) return;
+      state.activities = state.activities.filter(a => a.id !== actId);
+      delete state.votes[actId];
+      saveLocal();
+      renderAll();
+      pushToFirebase();
+    }
+
     function selectMember(idx) {
       state.activeMemberIndex = idx;
       saveLocal();
       renderMemberBar();
       renderActivities();
+      renderSummary();
     }
 
     function castVote(activityId, choice) {
@@ -596,7 +765,6 @@
       } else {
         state.votes[activityId][mIdx] = choice;
       }
-      state.updatedAt = Date.now();
       saveLocal();
       renderAll();
       pushToFirebase();
@@ -609,29 +777,45 @@
       Object.keys(state.votes).forEach(actId => {
         if (state.votes[actId]) delete state.votes[actId][mIdx];
       });
-      state.updatedAt = Date.now();
       saveLocal();
       renderAll();
       pushToFirebase();
     }
 
+    function memberYesCost(mIdx) {
+      return state.activities.reduce((sum, act) => {
+        const choice = (state.votes[act.id] || {})[mIdx];
+        return choice === "yes" ? sum + (Number(act.price) || 0) : sum;
+      }, 0);
+    }
+
+    function totalGroupYesCost() {
+      let total = 0;
+      for (let i = 0; i < state.members.length; i++) {
+        total += memberYesCost(i);
+      }
+      return total;
+    }
+
     function scoreActivity(act) {
       const v = state.votes[act.id] || {};
       let yes = 0, maybe = 0, no = 0;
-      const yesNames = [], maybeNames = [], noNames = [];
+      const yesNames = [];
       for (let i = 0; i < state.members.length; i++) {
         const choice = v[i];
         if (choice === "yes") { yes++; yesNames.push(state.members[i]); }
-        else if (choice === "maybe") { maybe++; maybeNames.push(state.members[i]); }
-        else if (choice === "no") { no++; noNames.push(state.members[i]); }
+        else if (choice === "maybe") maybe++;
+        else if (choice === "no") no++;
       }
       const score = yes * 2 + maybe * 0.5 - no * 1;
-      return { yes, maybe, no, yesNames, maybeNames, noNames, score };
+      return { yes, maybe, no, yesNames, score };
     }
 
     function renderMemberBar() {
       const name = state.members[state.activeMemberIndex];
+      const myCost = memberYesCost(state.activeMemberIndex);
       document.getElementById("activeMemberLabel").textContent = name;
+      document.getElementById("myYesBudgetBadge").textContent = `ميزانيتك (نعم فقط): ${myCost} ر.س`;
       document.getElementById("resetMineBtn").textContent = `تصفير اختيارات ${name}`;
       document.getElementById("memberChips").innerHTML = state.members.map((m, i) =>
         `<button class="chip ${i === state.activeMemberIndex ? "active" : ""}" onclick="selectMember(${i})">${escapeHtml(m)}</button>`
@@ -643,9 +827,9 @@
       const cat = document.getElementById("categoryFilter").value;
       const mIdx = state.activeMemberIndex;
 
-      const filtered = ACTIVITIES.filter(a => {
+      const filtered = state.activities.filter(a => {
         const matchCat = cat === "all" || a.cat === cat;
-        const matchQ = !q || a.name.toLowerCase().includes(q) || a.note.toLowerCase().includes(q);
+        const matchQ = !q || a.name.toLowerCase().includes(q) || (a.note || "").toLowerCase().includes(q);
         return matchCat && matchQ;
       });
 
@@ -661,16 +845,20 @@
           <article class="card">
             <div class="card-head">
               <div>
-                <span class="badge">${act.cat}</span>
+                <span class="badge">${escapeHtml(act.cat)}</span>
                 ${act.booking ? `<span class="badge badge-warn">حجز مسبق</span>` : `<span class="badge badge-gold">${act.price === 0 ? "مجاني" : act.price + " ر.س / للفرد"}</span>`}
-                <h3>${act.name}</h3>
+                <h3>${escapeHtml(act.name)}</h3>
               </div>
-              <strong style="color:var(--emerald); font-size:0.9rem;">${act.price === 0 ? "مجاني" : act.price + " ر.س"}</strong>
+              <div class="card-actions">
+                <strong style="color:var(--emerald); font-size:0.9rem;">${act.price === 0 ? "مجاني" : act.price + " ر.س"}</strong>
+                <button class="btn btn-sm" onclick="requestAdminAction('edit', '${act.id}')">تعديل</button>
+                <button class="btn btn-sm btn-danger" onclick="requestAdminAction('delete', '${act.id}')">حذف</button>
+              </div>
             </div>
-            <p style="margin:0; font-size:0.88rem; color:var(--muted);">${act.note}</p>
+            <p style="margin:0; font-size:0.88rem; color:var(--muted);">${escapeHtml(act.note || "")}</p>
             <div class="meta">
-              <div><strong>الأوقات:</strong> ${act.hours}</div>
-              <div><strong>المنطقة:</strong> ${act.area}</div>
+              <div><strong>الأوقات:</strong> ${escapeHtml(act.hours)}</div>
+              <div><strong>المنطقة:</strong> ${escapeHtml(act.area)}</div>
             </div>
             <div class="vote-row">
               <button class="vote-btn yes ${myVote === "yes" ? "active" : ""}" onclick="castVote('${act.id}','yes')">أرغب بالحجز</button>
@@ -679,7 +867,7 @@
             </div>
             <div class="vote-summary">
               نعم: <strong>${s.yes}</strong> • متردد: <strong>${s.maybe}</strong> • لا: <strong>${s.no}</strong> • النقاط: <strong>${s.score}</strong>
-              ${s.yesNames.length ? `<div style="margin-top:2px;">المؤيدون: ${s.yesNames.join("، ")}</div>` : ""}
+              ${s.yesNames.length ? `<div style="margin-top:2px;">المؤيدون: ${s.yesNames.map(escapeHtml).join("، ")}</div>` : ""}
               <div class="bar">
                 <div class="bar-yes" style="width:${pYes}%"></div>
                 <div class="bar-maybe" style="width:${pMaybe}%"></div>
@@ -692,9 +880,9 @@
     }
 
     function rankedActivities() {
-      return [...ACTIVITIES]
+      return [...state.activities]
         .map(act => ({ act, stats: scoreActivity(act) }))
-        .sort((a, b) => (b.stats.score + b.act.priority * 0.15) - (a.stats.score + a.act.priority * 0.15));
+        .sort((a, b) => (b.stats.score + (b.act.priority || 5) * 0.15) - (a.stats.score + (a.act.priority || 5) * 0.15));
     }
 
     function renderPlanner() {
@@ -732,7 +920,7 @@
             actId: item.act.id,
             time: times[i] || "ضمن الفترة",
             title: item.act.name,
-            reason: `نقاط الأغلبية ${item.stats.score} (${item.stats.yes} نعم) • ${item.act.hours}`
+            reason: `نقاط الأغلبية ${item.stats.score} (${item.stats.yes} نعم) • ${item.act.price === 0 ? "مجاني" : item.act.price + " ر.س"} • ${item.act.hours}`
           });
         });
       };
@@ -746,14 +934,14 @@
       day2Slots.push({ time: "12:00 ظهراً", title: "تسجيل المغادرة والانطلاق" });
 
       const selectedActs = [...d1Afternoon, ...d1Evening, ...d1Late, ...d2Morning].map(x => x.act);
-      const perPersonCost = selectedActs.reduce((sum, a) => sum + a.price, 0);
-      const groupCost = perPersonCost * state.members.length;
+      const myYesTotal = memberYesCost(state.activeMemberIndex);
+      const groupYesTotal = totalGroupYesCost();
 
       document.getElementById("plannerStats").innerHTML = `
         <div class="stat-card"><div>فعاليات مختارة للجدول</div><div class="stat-val">${selectedActs.length}</div></div>
         <div class="stat-card"><div>فعاليات مستبعدة بالتصويت</div><div class="stat-val">${excluded.length}</div></div>
-        <div class="stat-card"><div>التكلفة التقديرية للفرد</div><div class="stat-val">${perPersonCost} ر.س</div></div>
-        <div class="stat-card"><div>إجمالي المجموعة (9 أعضاء)</div><div class="stat-val">${groupCost} ر.س</div></div>
+        <div class="stat-card"><div>ميزانية العضو الحالي (نعم فقط)</div><div class="stat-val">${myYesTotal} ر.س</div></div>
+        <div class="stat-card"><div>إجمالي المجموعة الفعلي (نعم)</div><div class="stat-val">${groupYesTotal} ر.س</div></div>
       `;
 
       const renderDay = (title, slots) => `
@@ -761,8 +949,8 @@
           <h3 style="margin:0 0 8px;">${title}</h3>
           ${slots.map(s => `
             <div class="slot">
-              <div class="slot-time">${s.time} — ${s.title}</div>
-              ${s.reason ? `<div style="font-size:0.84rem; color:var(--muted);">${s.reason}</div>` : ""}
+              <div class="slot-time">${s.time} — ${escapeHtml(s.title)}</div>
+              ${s.reason ? `<div style="font-size:0.84rem; color:var(--muted);">${escapeHtml(s.reason)}</div>` : ""}
             </div>
           `).join("")}
         </div>
@@ -774,40 +962,42 @@
 
       document.getElementById("rankingList").innerHTML = ranked.map((x, idx) => `
         <div style="display:flex; justify-content:space-between; padding:7px 0; border-bottom:1px solid #f0ece3; font-size:0.9rem;">
-          <span><strong>${idx + 1}. ${x.act.name}</strong> (${x.act.cat})</span>
+          <span><strong>${idx + 1}. ${escapeHtml(x.act.name)}</strong> (${escapeHtml(x.act.cat)} • ${x.act.price} ر.س)</span>
           <span>نعم: ${x.stats.yes} | متردد: ${x.stats.maybe} | لا: ${x.stats.no} | <strong>${x.stats.score}</strong></span>
         </div>
       `).join("");
     }
 
     function renderSummary() {
-      const ranked = rankedActivities();
-      const paidTotalPerPerson = ACTIVITIES.reduce((sum, a) => sum + a.price, 0);
+      const myYesTotal = memberYesCost(state.activeMemberIndex);
+      const groupYesTotal = totalGroupYesCost();
       const totalVotesCast = Object.values(state.votes).reduce((sum, obj) => sum + Object.keys(obj || {}).length, 0);
-      const maxVotes = ACTIVITIES.length * state.members.length;
+      const maxVotes = Math.max(1, state.activities.length * state.members.length);
 
       document.getElementById("summaryStats").innerHTML = `
         <div class="stat-card"><div>نسبة اكتمال التصويت</div><div class="stat-val">${Math.round((totalVotesCast / maxVotes) * 100)}%</div></div>
-        <div class="stat-card"><div>عدد الفعاليات</div><div class="stat-val">${ACTIVITIES.length}</div></div>
-        <div class="stat-card"><div>مجموع أسعار الفعاليات (فرد)</div><div class="stat-val">${paidTotalPerPerson} ر.س</div></div>
-        <div class="stat-card"><div>مجموع أسعار الفعاليات (9)</div><div class="stat-val">${paidTotalPerPerson * 9} ر.س</div></div>
+        <div class="stat-card"><div>عدد الفعاليات</div><div class="stat-val">${state.activities.length}</div></div>
+        <div class="stat-card"><div>ميزانية ${escapeHtml(state.members[state.activeMemberIndex])} (نعم)</div><div class="stat-val">${myYesTotal} ر.س</div></div>
+        <div class="stat-card"><div>الإجمالي الكلي للمجموعة (نعم)</div><div class="stat-val">${groupYesTotal} ر.س</div></div>
       `;
 
-      const alerts = ACTIVITIES.filter(a => a.booking);
-      document.getElementById("bookingAlerts").innerHTML = alerts.map(a =>
-        `<li><strong>${a.name}:</strong> ${a.note}</li>`
-      ).join("");
+      const alerts = state.activities.filter(a => a.booking);
+      document.getElementById("bookingAlerts").innerHTML = alerts.length
+        ? alerts.map(a => `<li><strong>${escapeHtml(a.name)}:</strong> ${escapeHtml(a.note || "")}</li>`).join("")
+        : `<li>لا توجد فعاليات محددة تتطلب حجزاً مسبقاً حالياً.</li>`;
 
       document.getElementById("memberSummary").innerHTML = state.members.map((m, mIdx) => {
         let yes = 0, maybe = 0, no = 0;
-        ACTIVITIES.forEach(a => {
+        state.activities.forEach(a => {
           const c = (state.votes[a.id] || {})[mIdx];
           if (c === "yes") yes++;
           else if (c === "maybe") maybe++;
           else if (c === "no") no++;
         });
-        return `<div style="padding:6px 0; border-bottom:1px solid #f0ece3; font-size:0.9rem;">
-          <strong>${m}:</strong> نعم (${yes}) • متردد (${maybe}) • لا (${no})
+        const cost = memberYesCost(mIdx);
+        return `<div style="display:flex; justify-content:space-between; flex-wrap:wrap; padding:7px 0; border-bottom:1px solid #f0ece3; font-size:0.9rem;">
+          <strong>${escapeHtml(m)}</strong>
+          <span>نعم (${yes}) • متردد (${maybe}) • لا (${no}) • <strong>الميزانية: ${cost} ر.س</strong></span>
         </div>`;
       }).join("");
     }
@@ -825,9 +1015,9 @@
       const ranked = rankedActivities().slice(0, 8);
       const lines = [
         "🕌 *ملخص تصويت رحلة المدينة المنورة (9 أعضاء)*",
-        "⏱️ اليوم الأول: وصول 2–3 م حتى ~1 ص | اليوم الثاني: مغادرة 12 ظهراً",
+        `💰 إجمالي المجموعة الفعلي (نعم): ${totalGroupYesCost()} ر.س`,
         "",
-        ...ranked.map((x, i) => `${i + 1}. ${x.act.name} — نعم: ${x.stats.yes} | متردد: ${x.stats.maybe} | لا: ${x.stats.no}`)
+        ...ranked.map((x, i) => `${i + 1}. ${x.act.name} (${x.act.price} ر.س) — نعم: ${x.stats.yes} | متردد: ${x.stats.maybe} | لا: ${x.stats.no}`)
       ];
       navigator.clipboard?.writeText(lines.join("\n")).then(() => alert("تم نسخ الملخص للواتساب."));
     }
@@ -845,10 +1035,8 @@
 
     loadLocal();
     renderAll();
-    if (normalizedDbUrl()) {
-      syncNow(false);
-      pollTimer = setInterval(() => syncNow(false), 5000);
-    }
+    syncNow();
+    pollTimer = setInterval(syncNow, 3000);
   </script>
 </body>
 </html>
