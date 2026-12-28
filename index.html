@@ -389,7 +389,7 @@
       <p style="font-size:0.9rem; color:var(--muted);">
         أدخل رابط قاعدة البيانات من Firebase (مثال: <code>https://madina-trip-default-rtdb.firebaseio.com</code>) ثم اضغط حفظ. إذا تركته فارغاً سيعمل الموقع محلياً على جهازك.
       </p>
-      <input class="input" id="dbUrlInput" style="width:100%; margin-bottom:12px;" placeholder="https://your-project-default-rtdb.firebaseio.com" />
+      <input class="input" id="dbUrlInput" style="width:100%; margin-bottom:12px;" placeholder="https://madina-trip-default-rtdb.firebaseio.com" />
       <div style="display:flex; gap:8px; justify-content:flex-end;">
         <button class="btn" onclick="closeModal('syncModal')">إلغاء</button>
         <button class="btn btn-emerald" onclick="saveDbUrl()">حفظ وربط</button>
@@ -422,6 +422,8 @@
       "صالح الشومر"
     ];
 
+    const DEFAULT_FIREBASE_DB_URL = "https://madina-trip-default-rtdb.firebaseio.com";
+
     const ACTIVITIES = [
       { id: "rawdah", name: "الروضة الشريفة", cat: "مساجد", price: 0, hours: "حسب المواعيد المتاحة", booking: true, note: "يتطلب حجز تصريح مسبق عبر تطبيق نسك.", period: "morning", area: "الحرم", priority: 10 },
       { id: "haram", name: "المسجد النبوي والساحات", cat: "مساجد", price: 0, hours: "24 ساعة", booking: false, note: "المحور الرئيسي للصلوات والسكينة.", period: "any", area: "الحرم", priority: 10 },
@@ -448,7 +450,8 @@
       updatedAt: Date.now()
     };
 
-    let dbUrl = localStorage.getItem(DB_URL_KEY) || "";
+    const savedDbUrl = localStorage.getItem(DB_URL_KEY);
+    let dbUrl = savedDbUrl !== null ? savedDbUrl : DEFAULT_FIREBASE_DB_URL;
     let pollTimer = null;
 
     function loadLocal() {
@@ -538,8 +541,13 @@
       dbUrl = document.getElementById("dbUrlInput").value.trim();
       localStorage.setItem(DB_URL_KEY, dbUrl);
       closeModal("syncModal");
+      if (pollTimer) {
+        clearInterval(pollTimer);
+        pollTimer = null;
+      }
       if (dbUrl) {
         pushToFirebase();
+        pollTimer = setInterval(() => syncNow(false), 5000);
       } else {
         setSyncStatus("", "وضع محلي");
       }
