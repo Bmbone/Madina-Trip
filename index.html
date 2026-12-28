@@ -1,76 +1,846 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-  <meta charset="UTF-8">
-  <title>منسق رحلة المدينة</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>منسق رحلة المدينة المنورة</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --emerald: #0f4c3a;
+      --emerald-dark: #093327;
+      --emerald-soft: #e9f2ee;
+      --gold: #c5a059;
+      --gold-soft: #f7f1e3;
+      --bg: #f8f5ef;
+      --card: #ffffff;
+      --text: #1c2421;
+      --muted: #606e68;
+      --border: #e3ddd1;
+      --yes: #157347;
+      --yes-bg: #e7f6ee;
+      --maybe: #9a6700;
+      --maybe-bg: #fff6df;
+      --no: #b42318;
+      --no-bg: #fef3f2;
+      --shadow: 0 8px 24px rgba(15, 76, 58, 0.06);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Cairo", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    .topbar {
+      background: linear-gradient(135deg, var(--emerald-dark), var(--emerald));
+      color: #fff;
+      padding: 20px 16px 26px;
+      border-bottom: 3px solid var(--gold);
+    }
+    .container { max-width: 1160px; margin: 0 auto; padding: 0 16px; }
+    .header-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand h1 { margin: 0; font-size: 1.55rem; font-weight: 800; }
+    .brand p { margin: 4px 0 0; color: #e5ece8; font-size: 0.92rem; }
+
+    .status-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      background: rgba(255,255,255,0.14);
+      border: 1px solid rgba(255,255,255,0.22);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #facc15; }
+    .dot.ok { background: #4ade80; }
+    .dot.err { background: #f87171; }
+
+    .btn {
+      font-family: inherit;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+    .btn:hover { transform: translateY(-1px); border-color: var(--emerald); }
+    .btn-gold { background: var(--gold); color: #fff; border-color: var(--gold); }
+    .btn-emerald { background: var(--emerald); color: #fff; border-color: var(--emerald); }
+    .btn-danger { background: var(--no-bg); color: var(--no); border-color: #fecdca; }
+    .btn-sm { padding: 6px 10px; font-size: 0.8rem; }
+
+    .member-panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin-top: -18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .member-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .member-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip {
+      padding: 7px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #faf8f4;
+      font-family: inherit;
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .chip.active {
+      background: var(--emerald);
+      color: #fff;
+      border-color: var(--emerald);
+    }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 18px 0 14px;
+    }
+    .tab-btn {
+      padding: 10px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      font-family: inherit;
+      font-weight: 800;
+      font-size: 0.92rem;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--emerald);
+      color: #fff;
+      border-color: var(--emerald);
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+      align-items: center;
+    }
+    .input, select, textarea {
+      font-family: inherit;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      font-size: 0.9rem;
+    }
+    .input { flex: 1; min-width: 220px; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+      gap: 14px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .card-head { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      background: var(--emerald-soft);
+      color: var(--emerald);
+    }
+    .badge-gold { background: var(--gold-soft); color: #7a5a1b; }
+    .badge-warn { background: var(--maybe-bg); color: var(--maybe); }
+    .card h3 { margin: 4px 0 0; font-size: 1.08rem; }
+    .meta {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      font-size: 0.83rem;
+      color: var(--muted);
+      background: #faf8f4;
+      padding: 10px;
+      border-radius: 10px;
+    }
+    .vote-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .vote-btn {
+      font-family: inherit;
+      padding: 7px 6px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #fff;
+      font-weight: 700;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+    .vote-btn.yes.active { background: var(--yes-bg); color: var(--yes); border-color: var(--yes); }
+    .vote-btn.maybe.active { background: var(--maybe-bg); color: var(--maybe); border-color: var(--maybe); }
+    .vote-btn.no.active { background: var(--no-bg); color: var(--no); border-color: var(--no); }
+
+    .vote-summary { font-size: 0.79rem; color: var(--muted); }
+    .bar {
+      height: 7px;
+      border-radius: 999px;
+      background: #ece8df;
+      overflow: hidden;
+      display: flex;
+      margin-top: 5px;
+    }
+    .bar-yes { background: var(--yes); }
+    .bar-maybe { background: #eab308; }
+    .bar-no { background: var(--no); }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      box-shadow: var(--shadow);
+    }
+    .stat-val { font-size: 1.45rem; font-weight: 800; color: var(--emerald); }
+
+    .timeline-day {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+    }
+    .slot {
+      border-right: 3px solid var(--gold);
+      padding: 8px 12px;
+      margin: 10px 0;
+      background: #fcfaf6;
+      border-radius: 0 10px 10px 0;
+    }
+    .slot-time { font-weight: 800; color: var(--emerald); font-size: 0.9rem; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff;
+      border-radius: 18px;
+      max-width: 540px;
+      width: 100%;
+      padding: 20px;
+      max-height: 90vh;
+      overflow: auto;
+    }
+    .names-edit { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; }
+    .hidden { display: none !important; }
+
+    @media print {
+      .topbar, .member-panel, .tabs, .toolbar, .vote-row, .no-print { display: none !important; }
+      body { background: #fff; }
+    }
+  </style>
 </head>
-<body class="bg-[#f8f5ef] text-[#0f4c3a] p-4 font-sans">
-  <div class="max-w-xl mx-auto bg-white p-6 rounded-2xl shadow border border-[#c5a059]/30">
-    <h1 class="text-2xl font-bold">منسق رحلة المدينة المنورة 🕌</h1>
-    <p class="text-[#c5a059] text-xs mt-1">مزامنة لحظية لأعضاء الرحلة التسعة</p>
-    
-    <div class="flex gap-2 my-4">
-      <select id="member" class="border p-2 rounded-lg w-full text-sm">
-        <option>جهاد الحربي</option><option>حسام الهذلول</option><option>سليمان الفهيد</option>
-        <option>عبدالله باطرفي</option><option>فراس العوفي</option><option>يوسف بابكور</option>
-        <option>عبدالرحمن السنيدي</option><option>أسامة الشباني</option><option>صالح الشومر</option>
-      </select>
-      <button onclick="resetVotes()" class="bg-red-50 text-red-600 px-3 rounded-lg text-xs whitespace-nowrap">تصفير اختياراتي</button>
+<body>
+  <header class="topbar">
+    <div class="container header-row">
+      <div class="brand">
+        <h1>منسق رحلة المدينة المنورة</h1>
+        <p>تصويت 9 أعضاء، تحليل الأغلبية، وجدول زمني تلقائي بمزامنة مباشرة</p>
+      </div>
+      <div class="status-bar">
+        <div class="pill" id="syncPill">
+          <span class="dot" id="syncDot"></span>
+          <span id="syncText">وضع محلي</span>
+        </div>
+        <button class="btn btn-sm no-print" onclick="openModal('syncModal')">إعدادات Firebase</button>
+        <button class="btn btn-sm btn-gold no-print" onclick="copyWhatsapp()">نسخ للواتساب</button>
+        <button class="btn btn-sm no-print" onclick="window.print()">طباعة / PDF</button>
+      </div>
     </div>
-    
-    <div id="list" class="space-y-4"></div>
+  </header>
+
+  <main class="container">
+    <section class="member-panel">
+      <div class="member-top">
+        <div>
+          <strong>اختر اسمك للتصويت:</strong>
+          <span id="activeMemberLabel" class="badge badge-gold"></span>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-sm" onclick="openNamesModal()">تعديل الأسماء</button>
+          <button class="btn btn-sm btn-danger" id="resetMineBtn" onclick="resetCurrentMemberVotes()">تصفير اختياراتي</button>
+        </div>
+      </div>
+      <div class="member-chips" id="memberChips"></div>
+    </section>
+
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="votes" onclick="switchTab('votes')">التصويت والفعاليات</button>
+      <button class="tab-btn" data-tab="planner" onclick="switchTab('planner')">الجدول الذكي (تحليل الأغلبية)</button>
+      <button class="tab-btn" data-tab="summary" onclick="switchTab('summary')">الملخص والميزانية</button>
+    </nav>
+
+    <!-- Tab 1: Votes -->
+    <section id="tab-votes">
+      <div class="toolbar">
+        <input class="input" id="searchInput" placeholder="ابحث عن مسجد، متحف، أثر، أو بستان..." oninput="renderActivities()" />
+        <select id="categoryFilter" onchange="renderActivities()">
+          <option value="all">كل التصنيفات</option>
+          <option value="مساجد">مساجد</option>
+          <option value="متاحف">متاحف</option>
+          <option value="آثار">آثار</option>
+          <option value="بساتين">بساتين</option>
+          <option value="مطاعم وسهر">مطاعم وسهر</option>
+        </select>
+        <button class="btn btn-sm" onclick="syncNow(true)">تحديث الآن</button>
+      </div>
+      <div class="grid" id="activitiesGrid"></div>
+    </section>
+
+    <!-- Tab 2: Smart Planner -->
+    <section id="tab-planner" class="hidden">
+      <div class="stats-grid" id="plannerStats"></div>
+      <div class="card" style="margin-bottom:14px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <div>
+            <h3 style="margin:0;">تحليل تصويت الأغلبية والجدول الزمني المقترح</h3>
+            <div style="font-size:0.86rem; color:var(--muted);">
+              الوزن: نعم (+2)، متردد (+0.5)، لا (-1) • اليوم الأول: وصول 2–3 م حتى ~12:30 ص • اليوم الثاني: حتى المغادرة 12 ظهراً
+            </div>
+          </div>
+          <button class="btn btn-emerald" onclick="renderPlanner()">إعادة توليد الجدول</button>
+        </div>
+      </div>
+      <div id="itineraryContainer"></div>
+      <div class="card">
+        <h3 style="margin:0 0 8px;">ترتيب الفعاليات حسب الأغلبية</h3>
+        <div id="rankingList"></div>
+      </div>
+    </section>
+
+    <!-- Tab 3: Summary -->
+    <section id="tab-summary" class="hidden">
+      <div class="stats-grid" id="summaryStats"></div>
+      <div class="card" style="margin-bottom:14px;">
+        <h3 style="margin:0 0 8px;">تنبيهات الحجز المسبق</h3>
+        <ul id="bookingAlerts" style="margin:0; padding-right:18px;"></ul>
+      </div>
+      <div class="card">
+        <h3 style="margin:0 0 8px;">ملخص مشاركة كل عضو</h3>
+        <div id="memberSummary"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Sync Modal -->
+  <div class="modal-backdrop" id="syncModal" onclick="backdropClose(event, 'syncModal')">
+    <div class="modal">
+      <h3 style="margin-top:0;">ربط المزامنة اللحظية (Firebase Realtime Database)</h3>
+      <p style="font-size:0.9rem; color:var(--muted);">
+        أدخل رابط قاعدة البيانات من Firebase (مثال: <code>https://madina-trip-default-rtdb.firebaseio.com</code>) ثم اضغط حفظ. إذا تركته فارغاً سيعمل الموقع محلياً على جهازك.
+      </p>
+      <input class="input" id="dbUrlInput" style="width:100%; margin-bottom:12px;" placeholder="https://your-project-default-rtdb.firebaseio.com" />
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button class="btn" onclick="closeModal('syncModal')">إلغاء</button>
+        <button class="btn btn-emerald" onclick="saveDbUrl()">حفظ وربط</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Names Modal -->
+  <div class="modal-backdrop" id="namesModal" onclick="backdropClose(event, 'namesModal')">
+    <div class="modal">
+      <h3 style="margin-top:0;">تعديل أسماء أعضاء الرحلة (9 أعضاء)</h3>
+      <div class="names-edit" id="namesEditInputs"></div>
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button class="btn" onclick="closeModal('namesModal')">إلغاء</button>
+        <button class="btn btn-emerald" onclick="saveNames()">حفظ الأسماء</button>
+      </div>
+    </div>
   </div>
 
   <script>
-    // ربط تلقائي بمشروعك الحالي madina-trip
-    firebase.initializeApp({ projectId: "madina-trip" });
-    const db = firebase.firestore(); // استخدام Cloud Firestore للمزامنة اللحظية [4]
-
-    const acts = [
-      { id: 'rawda', name: 'الروضة الشريفة', desc: 'حجز مسبق عبر نسك للرجال والنساء', price: 'مجاني' },
-      { id: 'haram', name: 'المسجد النبوي الشريف', desc: 'الصلوات والزيارة والسلام', price: 'مجاني' },
-      { id: 'quba', name: 'مسجد وجادة قباء', desc: 'المشي في الجادة والصلاة', price: 'مجاني' },
-      { id: 'dar', name: 'متحف دار المدينة', desc: 'التراث والتاريخ المعماري للمدينة', price: '25 ريال' }
+    const DEFAULT_MEMBERS = [
+      "جهاد الحربي",
+      "حسام الهذلول",
+      "سليمان الفهيد",
+      "عبدالله باطرفي",
+      "فراس العوفي",
+      "يوسف بابكور",
+      "عبدالرحمن السنيدي",
+      "أسامة الشباني",
+      "صالح الشومر"
     ];
 
-    function render(votes = {}) {
-      document.getElementById('list').innerHTML = acts.map(a => {
-        const v = votes[a.id] || {};
-        const yesList = Object.keys(v).filter(k => v[k] === 'yes').join(', ');
-        return `
-          <div class="p-4 bg-gray-50 rounded-xl border border-gray-100">
-            <h3 class="font-bold text-base text-[#0f4c3a]">${a.name} (${a.price})</h3>
-            <p class="text-xs text-gray-500 mb-2">${a.desc}</p>
-            <div class="flex gap-2 my-2 text-xs">
-              <button onclick="vote('${a.id}','yes')" class="bg-green-100 hover:bg-green-200 p-2 rounded-lg text-green-800">أرغب الذهاب</button>
-              <button onclick="vote('${a.id}','no')" class="bg-red-50 hover:bg-red-100 p-2 rounded-lg text-red-800">لا أرغب</button>
-            </div>
-            <div class="text-[11px] text-gray-600 font-semibold">الراغبون: <span class="font-normal">${yesList || 'لا أحد'}</span></div>
-          </div>`;
-      }).join('');
+    const ACTIVITIES = [
+      { id: "rawdah", name: "الروضة الشريفة", cat: "مساجد", price: 0, hours: "حسب المواعيد المتاحة", booking: true, note: "يتطلب حجز تصريح مسبق عبر تطبيق نسك.", period: "morning", area: "الحرم", priority: 10 },
+      { id: "haram", name: "المسجد النبوي والساحات", cat: "مساجد", price: 0, hours: "24 ساعة", booking: false, note: "المحور الرئيسي للصلوات والسكينة.", period: "any", area: "الحرم", priority: 10 },
+      { id: "quba", name: "مسجد قباء وجادة قباء", cat: "مساجد", price: 0, hours: "24 ساعة", booking: false, note: "أول مسجد بُني في الإسلام، مناسب للمساء أو الصباح الباكر.", period: "evening", area: "قباء", priority: 9 },
+      { id: "uhud", name: "جبل أحد ومقبرة الشهداء", cat: "آثار", price: 0, hours: "طوال اليوم", booking: false, note: "أفضل وقت للزيارة قبل الغروب أو في الصباح الباكر.", period: "afternoon", area: "الشمال", priority: 9 },
+      { id: "ayr", name: "جبل عير", cat: "آثار", price: 0, hours: "طوال اليوم", booking: false, note: "إطلالة تاريخية مميزة؛ يُفضّل زيارته في العصر/الغروب.", period: "afternoon", area: "الجنوب", priority: 7 },
+      { id: "safiyah", name: "متحف بستان الصافية", cat: "متاحف", price: 25, hours: "9 ص – 11 م (تقريبي)", booking: true, note: "تجربة بصرية وتاريخية، يُنصح بحجز التذكرة مسبقاً.", period: "evening", area: "الحرم", priority: 9 },
+      { id: "dar_madinah", name: "متحف دار المدينة", cat: "متاحف", price: 25, hours: "11 ص – 7 م (تقريبي)", booking: true, note: "يعرض تاريخ المدينة ومجسماتها؛ تحقق من المواعيد الموسمية.", period: "afternoon", area: "الغرب", priority: 8 },
+      { id: "seerah", name: "المعرض والمتحف الدولي للسيرة النبوية", cat: "متاحف", price: 40, hours: "10 ص – 10 م (تقريبي)", booking: true, note: "عروض تفاعلية حديثة قرب المسجد النبوي.", period: "evening", area: "الحرم", priority: 8 },
+      { id: "hijaz", name: "محطة سكة حديد الحجاز", cat: "آثار", price: 15, hours: "صباحاً ومساءً (تقريبي)", booking: false, note: "معلم تاريخي عثماني وممرات تصوير.", period: "morning", area: "الغرب", priority: 6 },
+      { id: "qiblatayn", name: "مسجد القبلتين", cat: "مساجد", price: 0, hours: "24 ساعة", booking: false, note: "من أبرز المساجد ذات القصة التاريخية.", period: "morning", area: "الغرب", priority: 7 },
+      { id: "ghars", name: "بئر غرس / بئر عثمان", cat: "آثار", price: 0, hours: "نهاراً (تقريبي)", booking: false, note: "مواقع نبوية مرتبطة بتاريخ المدينة.", period: "morning", area: "قباء", priority: 6 },
+      { id: "orchards", name: "بساتين ومزارع العوالي / قباء", cat: "بساتين", price: 20, hours: "عصراً ومساءً", booking: false, note: "جلسات نخيل وقهوة سعودية؛ السعر تقديري.", period: "late", area: "العوالي", priority: 7 },
+      { id: "sultana", name: "شارع سلطانة / ممشى قباء", cat: "مطاعم وسهر", price: 45, hours: "حتى 1:00 ص", booking: false, note: "مناسب للعشاء والسهر الخفيف؛ التقدير للوجبة/المشروب.", period: "late", area: "الشمال", priority: 7 }
+    ];
+
+    const STORAGE_KEY = "madinah_trip_state_v1";
+    const DB_URL_KEY = "madinah_firebase_db_url_v1";
+
+    let state = {
+      members: [...DEFAULT_MEMBERS],
+      activeMemberIndex: 0,
+      votes: {}, // { activityId: { memberIndex: 'yes' | 'maybe' | 'no' } }
+      updatedAt: Date.now()
+    };
+
+    let dbUrl = localStorage.getItem(DB_URL_KEY) || "";
+    let pollTimer = null;
+
+    function loadLocal() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = {
+            members: Array.isArray(parsed.members) && parsed.members.length === 9 ? parsed.members : [...DEFAULT_MEMBERS],
+            activeMemberIndex: Number.isInteger(parsed.activeMemberIndex) ? parsed.activeMemberIndex : 0,
+            votes: parsed.votes || {},
+            updatedAt: parsed.updatedAt || 0
+          };
+        }
+      } catch (_) {}
     }
 
-    function vote(id, val) {
-      const member = document.getElementById('member').value;
-      db.collection('votes').doc(id).set({ [member]: val }, { merge: true });
+    function saveLocal() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     }
 
-    function resetVotes() {
-      const member = document.getElementById('member').value;
-      acts.forEach(a => {
-        db.collection('votes').doc(a.id).set({ [member]: firebase.firestore.FieldValue.delete() }, { merge: true });
+    function setSyncStatus(mode, label) {
+      const dot = document.getElementById("syncDot");
+      const text = document.getElementById("syncText");
+      dot.className = "dot " + (mode === "ok" ? "ok" : mode === "err" ? "err" : "");
+      text.textContent = label;
+    }
+
+    function normalizedDbUrl() {
+      return dbUrl.trim().replace(/\/+$/, "");
+    }
+
+    async function pushToFirebase() {
+      const base = normalizedDbUrl();
+      if (!base) {
+        setSyncStatus("", "وضع محلي");
+        return;
+      }
+      setSyncStatus("", "جارٍ المزامنة...");
+      try {
+        const payload = {
+          members: state.members,
+          votes: state.votes,
+          updatedAt: Date.now()
+        };
+        const res = await fetch(`${base}/trip.json`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        state.updatedAt = payload.updatedAt;
+        saveLocal();
+        setSyncStatus("ok", "متصل ومُزامَن");
+      } catch (_) {
+        setSyncStatus("err", "تعذر المزامنة (محلي)");
+      }
+    }
+
+    async function syncNow(showToast = false) {
+      const base = normalizedDbUrl();
+      if (!base) {
+        setSyncStatus("", "وضع محلي");
+        return;
+      }
+      try {
+        const res = await fetch(`${base}/trip.json?t=${Date.now()}`);
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const remote = await res.json();
+        if (remote && (remote.updatedAt || 0) > (state.updatedAt || 0)) {
+          if (Array.isArray(remote.members) && remote.members.length === 9) {
+            state.members = remote.members;
+          }
+          state.votes = remote.votes || {};
+          state.updatedAt = remote.updatedAt || Date.now();
+          saveLocal();
+          renderAll();
+        }
+        setSyncStatus("ok", "متصل ومُزامَن");
+        if (showToast) alert("تمت مزامنة البيانات.");
+      } catch (_) {
+        setSyncStatus("err", "تحقق من قواعد Firebase");
+      }
+    }
+
+    function saveDbUrl() {
+      dbUrl = document.getElementById("dbUrlInput").value.trim();
+      localStorage.setItem(DB_URL_KEY, dbUrl);
+      closeModal("syncModal");
+      if (dbUrl) {
+        pushToFirebase();
+      } else {
+        setSyncStatus("", "وضع محلي");
+      }
+    }
+
+    function openModal(id) {
+      if (id === "syncModal") document.getElementById("dbUrlInput").value = dbUrl;
+      document.getElementById(id).classList.add("open");
+    }
+    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+    function backdropClose(e, id) { if (e.target.id === id) closeModal(id); }
+
+    function openNamesModal() {
+      const wrap = document.getElementById("namesEditInputs");
+      wrap.innerHTML = state.members.map((m, i) =>
+        `<input class="input" data-idx="${i}" value="${escapeHtml(m)}" />`
+      ).join("");
+      openModal("namesModal");
+    }
+
+    function saveNames() {
+      const inputs = document.querySelectorAll("#namesEditInputs input");
+      inputs.forEach(inp => {
+        const idx = Number(inp.dataset.idx);
+        const val = inp.value.trim();
+        if (val) state.members[idx] = val;
       });
+      saveLocal();
+      closeModal("namesModal");
+      renderAll();
+      pushToFirebase();
     }
 
-    // الاستماع اللحظي للتعديلات [4]
-    db.collection('votes').onSnapshot(snap => {
-      const v = {}; 
-      snap.forEach(d => v[d.id] = d.data()); 
-      render(v);
-    });
+    function selectMember(idx) {
+      state.activeMemberIndex = idx;
+      saveLocal();
+      renderMemberBar();
+      renderActivities();
+    }
+
+    function castVote(activityId, choice) {
+      const mIdx = state.activeMemberIndex;
+      if (!state.votes[activityId]) state.votes[activityId] = {};
+      if (state.votes[activityId][mIdx] === choice) {
+        delete state.votes[activityId][mIdx];
+      } else {
+        state.votes[activityId][mIdx] = choice;
+      }
+      state.updatedAt = Date.now();
+      saveLocal();
+      renderAll();
+      pushToFirebase();
+    }
+
+    function resetCurrentMemberVotes() {
+      const mIdx = state.activeMemberIndex;
+      const name = state.members[mIdx];
+      if (!confirm(`هل تريد تصفير اختيارات (${name}) فقط؟`)) return;
+      Object.keys(state.votes).forEach(actId => {
+        if (state.votes[actId]) delete state.votes[actId][mIdx];
+      });
+      state.updatedAt = Date.now();
+      saveLocal();
+      renderAll();
+      pushToFirebase();
+    }
+
+    function scoreActivity(act) {
+      const v = state.votes[act.id] || {};
+      let yes = 0, maybe = 0, no = 0;
+      const yesNames = [], maybeNames = [], noNames = [];
+      for (let i = 0; i < state.members.length; i++) {
+        const choice = v[i];
+        if (choice === "yes") { yes++; yesNames.push(state.members[i]); }
+        else if (choice === "maybe") { maybe++; maybeNames.push(state.members[i]); }
+        else if (choice === "no") { no++; noNames.push(state.members[i]); }
+      }
+      const score = yes * 2 + maybe * 0.5 - no * 1;
+      return { yes, maybe, no, yesNames, maybeNames, noNames, score };
+    }
+
+    function renderMemberBar() {
+      const name = state.members[state.activeMemberIndex];
+      document.getElementById("activeMemberLabel").textContent = name;
+      document.getElementById("resetMineBtn").textContent = `تصفير اختيارات ${name}`;
+      document.getElementById("memberChips").innerHTML = state.members.map((m, i) =>
+        `<button class="chip ${i === state.activeMemberIndex ? "active" : ""}" onclick="selectMember(${i})">${escapeHtml(m)}</button>`
+      ).join("");
+    }
+
+    function renderActivities() {
+      const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
+      const cat = document.getElementById("categoryFilter").value;
+      const mIdx = state.activeMemberIndex;
+
+      const filtered = ACTIVITIES.filter(a => {
+        const matchCat = cat === "all" || a.cat === cat;
+        const matchQ = !q || a.name.toLowerCase().includes(q) || a.note.toLowerCase().includes(q);
+        return matchCat && matchQ;
+      });
+
+      document.getElementById("activitiesGrid").innerHTML = filtered.map(act => {
+        const s = scoreActivity(act);
+        const myVote = (state.votes[act.id] || {})[mIdx] || "";
+        const total = state.members.length;
+        const pYes = (s.yes / total) * 100;
+        const pMaybe = (s.maybe / total) * 100;
+        const pNo = (s.no / total) * 100;
+
+        return `
+          <article class="card">
+            <div class="card-head">
+              <div>
+                <span class="badge">${act.cat}</span>
+                ${act.booking ? `<span class="badge badge-warn">حجز مسبق</span>` : `<span class="badge badge-gold">${act.price === 0 ? "مجاني" : act.price + " ر.س / للفرد"}</span>`}
+                <h3>${act.name}</h3>
+              </div>
+              <strong style="color:var(--emerald); font-size:0.9rem;">${act.price === 0 ? "مجاني" : act.price + " ر.س"}</strong>
+            </div>
+            <p style="margin:0; font-size:0.88rem; color:var(--muted);">${act.note}</p>
+            <div class="meta">
+              <div><strong>الأوقات:</strong> ${act.hours}</div>
+              <div><strong>المنطقة:</strong> ${act.area}</div>
+            </div>
+            <div class="vote-row">
+              <button class="vote-btn yes ${myVote === "yes" ? "active" : ""}" onclick="castVote('${act.id}','yes')">أرغب بالحجز</button>
+              <button class="vote-btn maybe ${myVote === "maybe" ? "active" : ""}" onclick="castVote('${act.id}','maybe')">متردد</button>
+              <button class="vote-btn no ${myVote === "no" ? "active" : ""}" onclick="castVote('${act.id}','no')">لا أرغب</button>
+            </div>
+            <div class="vote-summary">
+              نعم: <strong>${s.yes}</strong> • متردد: <strong>${s.maybe}</strong> • لا: <strong>${s.no}</strong> • النقاط: <strong>${s.score}</strong>
+              ${s.yesNames.length ? `<div style="margin-top:2px;">المؤيدون: ${s.yesNames.join("، ")}</div>` : ""}
+              <div class="bar">
+                <div class="bar-yes" style="width:${pYes}%"></div>
+                <div class="bar-maybe" style="width:${pMaybe}%"></div>
+                <div class="bar-no" style="width:${pNo}%"></div>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function rankedActivities() {
+      return [...ACTIVITIES]
+        .map(act => ({ act, stats: scoreActivity(act) }))
+        .sort((a, b) => (b.stats.score + b.act.priority * 0.15) - (a.stats.score + a.act.priority * 0.15));
+    }
+
+    function renderPlanner() {
+      const ranked = rankedActivities();
+      const accepted = ranked.filter(x => x.stats.no < 6 && x.stats.score >= -1);
+      const excluded = ranked.filter(x => !accepted.includes(x));
+
+      const day1Slots = [
+        { time: "2:00 – 3:00 م", title: "الوصول إلى المدينة المنورة وتسكين الأمتعة" },
+        { time: "3:00 – 4:15 م", title: "وجبة الغداء والراحة السريعة" }
+      ];
+      const day2Slots = [
+        { time: "7:30 – 9:30 ص", title: "الإفطار الصباحي والاستعداد" }
+      ];
+
+      const pickByPeriod = (periods, count) => {
+        const chosen = [];
+        for (const item of accepted) {
+          if (chosen.length >= count) break;
+          if (!periods.includes(item.act.period)) continue;
+          if (day1Slots.some(s => s.actId === item.act.id) || day2Slots.some(s => s.actId === item.act.id)) continue;
+          chosen.push(item);
+        }
+        return chosen;
+      };
+
+      const d1Afternoon = pickByPeriod(["afternoon", "any"], 2);
+      const d1Evening = pickByPeriod(["evening", "any"], 2);
+      const d1Late = pickByPeriod(["late", "evening"], 2);
+      const d2Morning = pickByPeriod(["morning", "any"], 3);
+
+      const pushSlots = (target, list, times) => {
+        list.forEach((item, i) => {
+          target.push({
+            actId: item.act.id,
+            time: times[i] || "ضمن الفترة",
+            title: item.act.name,
+            reason: `نقاط الأغلبية ${item.stats.score} (${item.stats.yes} نعم) • ${item.act.hours}`
+          });
+        });
+      };
+
+      pushSlots(day1Slots, d1Afternoon, ["4:30 – 6:15 م", "المغرب / جولة قريبة"]);
+      pushSlots(day1Slots, d1Evening, ["7:45 – 9:30 م", "9:45 – 11:00 م"]);
+      pushSlots(day1Slots, d1Late, ["11:15 م – 12:15 ص", "12:15 – 1:00 ص"]);
+      day1Slots.push({ time: "1:00 ص", title: "العودة للمبيت" });
+
+      pushSlots(day2Slots, d2Morning, ["9:30 – 10:30 ص", "10:30 – 11:15 ص", "11:15 – 11:45 ص"]);
+      day2Slots.push({ time: "12:00 ظهراً", title: "تسجيل المغادرة والانطلاق" });
+
+      const selectedActs = [...d1Afternoon, ...d1Evening, ...d1Late, ...d2Morning].map(x => x.act);
+      const perPersonCost = selectedActs.reduce((sum, a) => sum + a.price, 0);
+      const groupCost = perPersonCost * state.members.length;
+
+      document.getElementById("plannerStats").innerHTML = `
+        <div class="stat-card"><div>فعاليات مختارة للجدول</div><div class="stat-val">${selectedActs.length}</div></div>
+        <div class="stat-card"><div>فعاليات مستبعدة بالتصويت</div><div class="stat-val">${excluded.length}</div></div>
+        <div class="stat-card"><div>التكلفة التقديرية للفرد</div><div class="stat-val">${perPersonCost} ر.س</div></div>
+        <div class="stat-card"><div>إجمالي المجموعة (9 أعضاء)</div><div class="stat-val">${groupCost} ر.س</div></div>
+      `;
+
+      const renderDay = (title, slots) => `
+        <div class="timeline-day">
+          <h3 style="margin:0 0 8px;">${title}</h3>
+          ${slots.map(s => `
+            <div class="slot">
+              <div class="slot-time">${s.time} — ${s.title}</div>
+              ${s.reason ? `<div style="font-size:0.84rem; color:var(--muted);">${s.reason}</div>` : ""}
+            </div>
+          `).join("")}
+        </div>
+      `;
+
+      document.getElementById("itineraryContainer").innerHTML =
+        renderDay("اليوم الأول (الوصول 2–3 م حتى ~1 ص)", day1Slots) +
+        renderDay("اليوم الثاني (الصباح حتى المغادرة 12 ظهراً)", day2Slots);
+
+      document.getElementById("rankingList").innerHTML = ranked.map((x, idx) => `
+        <div style="display:flex; justify-content:space-between; padding:7px 0; border-bottom:1px solid #f0ece3; font-size:0.9rem;">
+          <span><strong>${idx + 1}. ${x.act.name}</strong> (${x.act.cat})</span>
+          <span>نعم: ${x.stats.yes} | متردد: ${x.stats.maybe} | لا: ${x.stats.no} | <strong>${x.stats.score}</strong></span>
+        </div>
+      `).join("");
+    }
+
+    function renderSummary() {
+      const ranked = rankedActivities();
+      const paidTotalPerPerson = ACTIVITIES.reduce((sum, a) => sum + a.price, 0);
+      const totalVotesCast = Object.values(state.votes).reduce((sum, obj) => sum + Object.keys(obj || {}).length, 0);
+      const maxVotes = ACTIVITIES.length * state.members.length;
+
+      document.getElementById("summaryStats").innerHTML = `
+        <div class="stat-card"><div>نسبة اكتمال التصويت</div><div class="stat-val">${Math.round((totalVotesCast / maxVotes) * 100)}%</div></div>
+        <div class="stat-card"><div>عدد الفعاليات</div><div class="stat-val">${ACTIVITIES.length}</div></div>
+        <div class="stat-card"><div>مجموع أسعار الفعاليات (فرد)</div><div class="stat-val">${paidTotalPerPerson} ر.س</div></div>
+        <div class="stat-card"><div>مجموع أسعار الفعاليات (9)</div><div class="stat-val">${paidTotalPerPerson * 9} ر.س</div></div>
+      `;
+
+      const alerts = ACTIVITIES.filter(a => a.booking);
+      document.getElementById("bookingAlerts").innerHTML = alerts.map(a =>
+        `<li><strong>${a.name}:</strong> ${a.note}</li>`
+      ).join("");
+
+      document.getElementById("memberSummary").innerHTML = state.members.map((m, mIdx) => {
+        let yes = 0, maybe = 0, no = 0;
+        ACTIVITIES.forEach(a => {
+          const c = (state.votes[a.id] || {})[mIdx];
+          if (c === "yes") yes++;
+          else if (c === "maybe") maybe++;
+          else if (c === "no") no++;
+        });
+        return `<div style="padding:6px 0; border-bottom:1px solid #f0ece3; font-size:0.9rem;">
+          <strong>${m}:</strong> نعم (${yes}) • متردد (${maybe}) • لا (${no})
+        </div>`;
+      }).join("");
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+      ["votes", "planner", "summary"].forEach(t => {
+        document.getElementById("tab-" + t).classList.toggle("hidden", t !== tab);
+      });
+      if (tab === "planner") renderPlanner();
+      if (tab === "summary") renderSummary();
+    }
+
+    function copyWhatsapp() {
+      const ranked = rankedActivities().slice(0, 8);
+      const lines = [
+        "🕌 *ملخص تصويت رحلة المدينة المنورة (9 أعضاء)*",
+        "⏱️ اليوم الأول: وصول 2–3 م حتى ~1 ص | اليوم الثاني: مغادرة 12 ظهراً",
+        "",
+        ...ranked.map((x, i) => `${i + 1}. ${x.act.name} — نعم: ${x.stats.yes} | متردد: ${x.stats.maybe} | لا: ${x.stats.no}`)
+      ];
+      navigator.clipboard?.writeText(lines.join("\n")).then(() => alert("تم نسخ الملخص للواتساب."));
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    function renderAll() {
+      renderMemberBar();
+      renderActivities();
+      renderPlanner();
+      renderSummary();
+    }
+
+    loadLocal();
+    renderAll();
+    if (normalizedDbUrl()) {
+      syncNow(false);
+      pollTimer = setInterval(() => syncNow(false), 5000);
+    }
   </script>
 </body>
 </html>
