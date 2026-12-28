@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>منسق رحلة المدينة</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+</head>
+<body class="bg-[#f8f5ef] text-[#0f4c3a] p-4 font-sans">
+  <div class="max-w-xl mx-auto bg-white p-6 rounded-2xl shadow border border-[#c5a059]/30">
+    <h1 class="text-2xl font-bold">منسق رحلة المدينة المنورة 🕌</h1>
+    <p class="text-[#c5a059] text-xs mt-1">مزامنة لحظية لأعضاء الرحلة التسعة</p>
+    
+    <div class="flex gap-2 my-4">
+      <select id="member" class="border p-2 rounded-lg w-full text-sm">
+        <option>جهاد الحربي</option><option>حسام الهذلول</option><option>سليمان الفهيد</option>
+        <option>عبدالله باطرفي</option><option>فراس العوفي</option><option>يوسف بابكور</option>
+        <option>عبدالرحمن السنيدي</option><option>أسامة الشباني</option><option>صالح الشومر</option>
+      </select>
+      <button onclick="resetVotes()" class="bg-red-50 text-red-600 px-3 rounded-lg text-xs whitespace-nowrap">تصفير اختياراتي</button>
+    </div>
+    
+    <div id="list" class="space-y-4"></div>
+  </div>
+
+  <script>
+    // ربط تلقائي بمشروعك الحالي madina-trip
+    firebase.initializeApp({ projectId: "madina-trip" });
+    const db = firebase.firestore(); // استخدام Cloud Firestore للمزامنة اللحظية [4]
+
+    const acts = [
+      { id: 'rawda', name: 'الروضة الشريفة', desc: 'حجز مسبق عبر نسك للرجال والنساء', price: 'مجاني' },
+      { id: 'haram', name: 'المسجد النبوي الشريف', desc: 'الصلوات والزيارة والسلام', price: 'مجاني' },
+      { id: 'quba', name: 'مسجد وجادة قباء', desc: 'المشي في الجادة والصلاة', price: 'مجاني' },
+      { id: 'dar', name: 'متحف دار المدينة', desc: 'التراث والتاريخ المعماري للمدينة', price: '25 ريال' }
+    ];
+
+    function render(votes = {}) {
+      document.getElementById('list').innerHTML = acts.map(a => {
+        const v = votes[a.id] || {};
+        const yesList = Object.keys(v).filter(k => v[k] === 'yes').join(', ');
+        return `
+          <div class="p-4 bg-gray-50 rounded-xl border border-gray-100">
+            <h3 class="font-bold text-base text-[#0f4c3a]">${a.name} (${a.price})</h3>
+            <p class="text-xs text-gray-500 mb-2">${a.desc}</p>
+            <div class="flex gap-2 my-2 text-xs">
+              <button onclick="vote('${a.id}','yes')" class="bg-green-100 hover:bg-green-200 p-2 rounded-lg text-green-800">أرغب الذهاب</button>
+              <button onclick="vote('${a.id}','no')" class="bg-red-50 hover:bg-red-100 p-2 rounded-lg text-red-800">لا أرغب</button>
+            </div>
+            <div class="text-[11px] text-gray-600 font-semibold">الراغبون: <span class="font-normal">${yesList || 'لا أحد'}</span></div>
+          </div>`;
+      }).join('');
+    }
+
+    function vote(id, val) {
+      const member = document.getElementById('member').value;
+      db.collection('votes').doc(id).set({ [member]: val }, { merge: true });
+    }
+
+    function resetVotes() {
+      const member = document.getElementById('member').value;
+      acts.forEach(a => {
+        db.collection('votes').doc(a.id).set({ [member]: firebase.firestore.FieldValue.delete() }, { merge: true });
+      });
+    }
+
+    // الاستماع اللحظي للتعديلات [4]
+    db.collection('votes').onSnapshot(snap => {
+      const v = {}; 
+      snap.forEach(d => v[d.id] = d.data()); 
+      render(v);
+    });
+  </script>
+</body>
+</html>
